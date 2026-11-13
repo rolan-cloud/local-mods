@@ -9,6 +9,7 @@ const USAGE = {
 
 const PROPS = {
   hasSurvey: false,
+  isCollapsed: false,
   isWorking: false,
   maxRows: 4,
   bodyColumns: 100,
@@ -16,7 +17,7 @@ const PROPS = {
   view: {},
 } as const
 
-test('the band shows the context fill and the session cost, and no 5-hour window', async ($, on) => {
+test('the band shows the context fill, the 5-hour window and the session cost', async ($, on) => {
   mock.store(on)
   mock.clock(on, { now: Date.parse('2098-12-31T22:00:00Z') })
   on('session.start', ($, e) => ({ cwd: e.cwd }))
@@ -32,7 +33,8 @@ test('the band shows the context fill and the session cost, and no 5-hour window
     expect(all.indexOf('CTX')).toBeLessThan(all.indexOf('$3.40'))
     expect(all.includes('USAGE')).toBe(false)
     expect(all.includes('COST')).toBe(false)
-    expect(all.includes('5H')).toBe(false)
+    expect(all.indexOf('CTX')).toBeLessThan(all.indexOf('5H'))
+    expect(all.indexOf('5H')).toBeLessThan(all.indexOf('$3.40'))
     await band.unmount()
   }
 })

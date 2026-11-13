@@ -1,8 +1,9 @@
 /**
  * The session's usage: context fill (0 to 100, null before a reading), its tokens and window,
- * the cost so far, and how much of the 7-day rate limit is used (null off a subscription).
+ * the cost so far, and how much of the 5-hour and 7-day rate limits is used (null off a subscription).
+ * `hour` is optional: a meter stored before the 5H gauge existed has none.
  */
-export type Meter = { percent: number | null; tokens: number; window: number; usd: number | null; week: number | null }
+export type Meter = { percent: number | null; tokens: number; window: number; usd: number | null; hour?: number | null; week: number | null }
 
 /**
  * The prompt cache as the band last saw it: when the main thread last sent a

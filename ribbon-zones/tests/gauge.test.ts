@@ -10,6 +10,7 @@ const USAGE = {
 
 const PROPS = {
   hasSurvey: false,
+  isCollapsed: false,
   isWorking: false,
   maxRows: 4,
   bodyColumns: 100,
@@ -55,6 +56,48 @@ test('the 7-day window shows as a 7D gauge after CTX', async ($, on) => {
   const all = JSON.stringify(await band.find({ type: 'Box' }))
   expect(all.indexOf('CTX')).toBeLessThan(all.indexOf('7D'))
   expect(all.indexOf('7D')).toBeLessThan(all.indexOf('$3.40'))
+  await band.unmount()
+})
+
+test('the 5-hour window shows as a 5H gauge between CTX and 7D', async ($, on) => {
+  mock.store(on)
+  mock.clock(on, { now: Date.parse('2098-12-31T22:00:00Z') })
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  on('session.usage', () => ({ value: USAGE }))
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const band = await $.ui.mount({ plugin: 'ribbon-zones', surface, component: 'AbovePrompt', props: PROPS })
+    expect(await band.find({ text: ' 58%' })).toBeDefined()
+    expect(await band.find({ text: '●●◐' })).toBeDefined()
+    const all = JSON.stringify(await band.find({ type: 'Box' }))
+    expect(all.indexOf('CTX')).toBeLessThan(all.indexOf('5H'))
+    expect(all.indexOf('5H')).toBeLessThan(all.indexOf('7D'))
+    await band.unmount()
+  }
+})
+
+test('a rate-limit measurement moves the 5H gauge, and none hides it', async ($, on) => {
+  mock.store(on)
+  mock.clock(on, { now: Date.parse('2098-12-31T22:00:00Z') })
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  on('session.usage', () => ({ value: { ...USAGE, rateLimits: [] } }))
+  on('session.measure', ($, e) => ({ changed: e.changed }))
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+
+  let band = await $.ui.mount({ plugin: 'ribbon-zones', surface: 'desktop', component: 'AbovePrompt', props: PROPS })
+  expect(JSON.stringify(await band.find({ type: 'Box' })).includes('5H')).toBe(false)
+  await band.unmount()
+
+  await $.session.measure({
+    context: USAGE.context,
+    rateLimits: [{ kind: 'five_hour', percentUsed: 4 }],
+    cost: USAGE.cost,
+    changed: ['rateLimits'],
+  })
+  band = await $.ui.mount({ plugin: 'ribbon-zones', surface: 'desktop', component: 'AbovePrompt', props: PROPS })
+  expect(await band.find({ text: ' 4%' })).toBeDefined()
+  expect(JSON.stringify(await band.find({ type: 'Box' })).includes('7D')).toBe(false)
   await band.unmount()
 })
 

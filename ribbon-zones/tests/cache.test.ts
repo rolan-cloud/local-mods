@@ -4,6 +4,7 @@ const NOW = Date.parse('2098-12-31T22:00:00Z')
 const CONTEXT = { window: 1000000, tokens: 770000, percent: 77 }
 const PROPS = {
   hasSurvey: false,
+  isCollapsed: false,
   isWorking: false,
   maxRows: 12,
   bodyColumns: 80,
