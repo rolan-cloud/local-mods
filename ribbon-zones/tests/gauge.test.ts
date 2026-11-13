@@ -102,16 +102,16 @@ test('a rate-limit measurement moves the 5H gauge, and none hides it', async ($,
 })
 
 test('the reset time reads as 24-hour local time', async () => {
-  expect(resetLabel(new Date(2098, 11, 31, 13, 0).toISOString())).toBe('Reset 13:00')
-  expect(resetLabel(new Date(2098, 11, 31, 1, 5).toISOString())).toBe('Reset 01:05')
+  expect(resetLabel(new Date(2098, 11, 31, 13, 0).toISOString())).toBe('↻13:00')
+  expect(resetLabel(new Date(2098, 11, 31, 1, 5).toISOString())).toBe('↻01:05')
   expect(resetLabel(undefined)).toBe(null)
   expect(resetLabel('not a time')).toBe(null)
 })
 
 test('with the day, the reset time leads with the short weekday', async () => {
   // 2098-12-29 is a Monday.
-  expect(resetLabel(new Date(2098, 11, 29, 9, 0).toISOString(), true)).toBe('Reset Mon 09:00')
-  expect(resetLabel(new Date(2098, 11, 31, 13, 0).toISOString(), true)).toBe('Reset Wed 13:00')
+  expect(resetLabel(new Date(2098, 11, 29, 9, 0).toISOString(), true)).toBe('↻Mon 09:00')
+  expect(resetLabel(new Date(2098, 11, 31, 13, 0).toISOString(), true)).toBe('↻Wed 13:00')
   expect(resetLabel(undefined, true)).toBe(null)
 })
 
@@ -131,8 +131,8 @@ test('the 7D gauge shows the day and time the 7-day window resets', async ($, on
     for (const bodyColumns of [200, 40]) {
       const band = await $.ui.mount({ plugin: 'ribbon-zones', surface, component: 'AbovePrompt', props: { ...PROPS, bodyColumns } })
       const all = JSON.stringify(await band.find({ type: 'Box' }))
-      expect(all.indexOf('Reset 13:00')).toBeLessThan(all.indexOf('7D'))
-      expect(all.indexOf('7D')).toBeLessThan(all.indexOf('Reset Mon 09:00'))
+      expect(all.indexOf('↻13:00')).toBeLessThan(all.indexOf('7D'))
+      expect(all.indexOf('7D')).toBeLessThan(all.indexOf('↻Mon 09:00'))
       await band.unmount()
     }
   }
@@ -150,8 +150,8 @@ test('the 5H gauge shows when the 5-hour window resets', async ($, on) => {
     for (const bodyColumns of [160, 40]) {
       const band = await $.ui.mount({ plugin: 'ribbon-zones', surface, component: 'AbovePrompt', props: { ...PROPS, bodyColumns } })
       const all = JSON.stringify(await band.find({ type: 'Box' }))
-      expect(all.includes('Reset 13:00')).toBe(true)
-      expect(all.indexOf('5H')).toBeLessThan(all.indexOf('Reset 13:00'))
+      expect(all.includes('↻13:00')).toBe(true)
+      expect(all.indexOf('5H')).toBeLessThan(all.indexOf('↻13:00'))
       await band.unmount()
     }
   }

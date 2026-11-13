@@ -64,7 +64,7 @@ const meterOf = (u: Pick<SessionUsage, 'context' | 'cost' | 'rateLimits'>): Mete
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 
 /**
- * "Reset 13:00", or with the day "Reset Mon 09:00": when a window resets, in
+ * "↻13:00", or with the day "↻Mon 09:00": when a window resets, in
  * 24-hour local time; null when unknown or unreadable.
  */
 export const resetLabel = (iso: string | null | undefined, withDay = false): string | null => {
@@ -73,7 +73,7 @@ export const resetLabel = (iso: string | null | undefined, withDay = false): str
   if (Number.isNaN(d.getTime())) return null
   const two = (n: number) => String(n).padStart(2, '0')
   const day = withDay ? `${WEEKDAY[d.getDay()] ?? ''} ` : ''
-  return `Reset ${day}${two(d.getHours())}:${two(d.getMinutes())}`
+  return `↻${day}${two(d.getHours())}:${two(d.getMinutes())}`
 }
 
 /** Five rounds filled by half steps: ● full, ◐ half, ○ still to come. */
