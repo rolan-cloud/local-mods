@@ -1,5 +1,6 @@
 {
   "name": "local-mods",
+  "description": "Rolan's own Claude Code mods, installed from this folder.",
   "owner": { "name": "Rolan Sanchez" },
   "plugins": [{ "name": "ribbon-zones", "source": "./ribbon-zones" }]
 }
