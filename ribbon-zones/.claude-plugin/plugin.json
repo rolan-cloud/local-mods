@@ -1,0 +1,26 @@
+{
+  "name": "ribbon-zones",
+  "version": "0.1.0",
+  "description": "Ribbon (by Jordan, kkoo95) plus a SMART / EDGE / DUMB context-zone pill and a zone panel under Show. A local copy; the original ribbon is MIT.",
+  "author": {
+    "name": "Jordan (original ribbon); zone additions by Rolan Sanchez",
+    "url": "https://github.com/kkoo95"
+  },
+  "homepage": "https://github.com/kkoo95/claude-mods",
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "smartUntil": {
+      "type": "number",
+      "title": "SMART zone ends at (tokens)",
+      "description": "Below this many tokens the pill shows SMART (green). Default 125000.",
+      "default": 125000
+    },
+    "dumbFrom": {
+      "type": "number",
+      "title": "DUMB zone starts above (tokens)",
+      "description": "Above this many tokens the pill shows DUMB (red); between the two it shows EDGE (amber). Default 150000.",
+      "default": 150000
+    }
+  }
+}
