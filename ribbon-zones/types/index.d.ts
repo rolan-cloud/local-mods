@@ -12,6 +12,8 @@ export type Meter = {
   hour?: number | null
   hourResetsAt?: string | null
   week: number | null
+  /** When the 7-day window resets (ISO 8601); optional for the same reason as `hourResetsAt`. */
+  weekResetsAt?: string | null
 }
 
 /**

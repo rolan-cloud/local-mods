@@ -108,6 +108,36 @@ test('the reset time reads as 24-hour local time', async () => {
   expect(resetLabel('not a time')).toBe(null)
 })
 
+test('with the day, the reset time leads with the short weekday', async () => {
+  // 2098-12-29 is a Monday.
+  expect(resetLabel(new Date(2098, 11, 29, 9, 0).toISOString(), true)).toBe('Reset Mon 09:00')
+  expect(resetLabel(new Date(2098, 11, 31, 13, 0).toISOString(), true)).toBe('Reset Wed 13:00')
+  expect(resetLabel(undefined, true)).toBe(null)
+})
+
+test('the 7D gauge shows the day and time the 7-day window resets', async ($, on) => {
+  mock.store(on)
+  mock.clock(on, { now: Date.parse('2098-12-31T22:00:00Z') })
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  const hourAt = new Date(2098, 11, 31, 13, 0).toISOString()
+  const weekAt = new Date(2098, 11, 29, 9, 0).toISOString()
+  on('session.usage', () => ({ value: { ...USAGE, rateLimits: [
+    { kind: 'five_hour', percentUsed: 4, resetsAt: hourAt },
+    { kind: 'seven_day', percentUsed: 47, resetsAt: weekAt },
+  ] } }))
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    for (const bodyColumns of [200, 40]) {
+      const band = await $.ui.mount({ plugin: 'ribbon-zones', surface, component: 'AbovePrompt', props: { ...PROPS, bodyColumns } })
+      const all = JSON.stringify(await band.find({ type: 'Box' }))
+      expect(all.indexOf('Reset 13:00')).toBeLessThan(all.indexOf('7D'))
+      expect(all.indexOf('7D')).toBeLessThan(all.indexOf('Reset Mon 09:00'))
+      await band.unmount()
+    }
+  }
+})
+
 test('the 5H gauge shows when the 5-hour window resets', async ($, on) => {
   mock.store(on)
   mock.clock(on, { now: Date.parse('2098-12-31T22:00:00Z') })
