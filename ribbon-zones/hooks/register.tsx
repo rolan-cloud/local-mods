@@ -38,7 +38,7 @@ const TICK_MS = 30_000
 /** How long Clear and Reload stay armed waiting for their confirming press. */
 const ARM_MS = 5_000
 
-const EMPTY_METER: Meter = { percent: null, tokens: 0, window: 0, usd: null, hour: null, week: null }
+const EMPTY_METER: Meter = { percent: null, tokens: 0, window: 0, usd: null, hour: null, hourResetsAt: null, week: null }
 const meter = atom({ plugin: 'ribbon-zones', key: 'meter' } as const, EMPTY_METER)
 const cache = atom({ plugin: 'ribbon-zones', key: 'cache' } as const, null as CacheFacts | null)
 const fold = atom({ plugin: 'ribbon-zones', key: 'fold' } as const, null as Fold | null)
@@ -56,8 +56,18 @@ const meterOf = (u: Pick<SessionUsage, 'context' | 'cost' | 'rateLimits'>): Mete
   window: u.context.window,
   usd: u.cost ? u.cost.usd : null,
   hour: u.rateLimits.find(r => r.kind === 'five_hour')?.percentUsed ?? null,
+  hourResetsAt: u.rateLimits.find(r => r.kind === 'five_hour')?.resetsAt ?? null,
   week: u.rateLimits.find(r => r.kind === 'seven_day')?.percentUsed ?? null,
 })
+
+/** "Reset 13:00": when a window resets, in 24-hour local time; null when unknown or unreadable. */
+export const resetLabel = (iso: string | null | undefined): string | null => {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  const two = (n: number) => String(n).padStart(2, '0')
+  return `Reset ${two(d.getHours())}:${two(d.getMinutes())}`
+}
 
 /** Five rounds filled by half steps: ● full, ◐ half, ○ still to come. */
 export const dots = (pct: number): { on: string; off: string } => {
@@ -210,6 +220,7 @@ export const register: Register = (on, options) => {
     const rawMeter = await read($, meter)
     // A meter an older version stored has no hour field.
     const m = { ...rawMeter, hour: rawMeter.hour ?? null }
+    const hourReset = m.hour === null ? null : resetLabel(rawMeter.hourResetsAt)
     const now = await $.clock.now()
     const view = viewOf(await read($, cache), now)
 
@@ -245,7 +256,7 @@ export const register: Register = (on, options) => {
       const pct = (p: number) => ` ${Math.round(p)}%`.length
       let w = 2 + SLACK_CELLS
       if (m.percent !== null) w += (m.tokens > 0 ? ZONE_WORD[zoneOf(m.tokens, limits)].length + 3 : 0) + 4 + CELLS + pct(m.percent) + (m.percent >= HIGH_AT ? 5 : 0) + (tail ? 3 + tail.length : 0) + GAP
-      if (m.hour !== null) w += 3 + CELLS + pct(m.hour) + GAP
+      if (m.hour !== null) w += 3 + CELLS + pct(m.hour) + (hourReset ? 3 + hourReset.length : 0) + GAP
       if (m.week !== null) w += 3 + CELLS + pct(m.week) + GAP
       if (m.usd !== null) w += usd(m.usd).length + GAP
       if (e.surface !== 'terminal') w += (loaded ? 3 : 2) * (BUTTON_CELLS + 1) + GAP
@@ -306,7 +317,7 @@ export const register: Register = (on, options) => {
       )
     }
     const ctx = m.percent === null ? null : gauge('ctx', 'CTX', m.percent, tail)
-    const hour = m.hour === null ? null : gauge('hour', '5H', m.hour, '')
+    const hour = m.hour === null ? null : gauge('hour', '5H', m.hour, hourReset ?? '')
     const week = m.week === null ? null : gauge('week', '7D', m.week, '')
     const cost = m.usd === null ? null : (
       <Box key="cost" flexDirection={isWide ? 'row' : 'column'} flexShrink={0} marginRight={GAP}>

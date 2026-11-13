@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { dots, heat } from '../hooks/register'
+import { dots, heat, resetLabel } from '../hooks/register'
 
 const USAGE = {
   startedAt: 0,
@@ -99,6 +99,32 @@ test('a rate-limit measurement moves the 5H gauge, and none hides it', async ($,
   expect(await band.find({ text: ' 4%' })).toBeDefined()
   expect(JSON.stringify(await band.find({ type: 'Box' })).includes('7D')).toBe(false)
   await band.unmount()
+})
+
+test('the reset time reads as 24-hour local time', async () => {
+  expect(resetLabel(new Date(2098, 11, 31, 13, 0).toISOString())).toBe('Reset 13:00')
+  expect(resetLabel(new Date(2098, 11, 31, 1, 5).toISOString())).toBe('Reset 01:05')
+  expect(resetLabel(undefined)).toBe(null)
+  expect(resetLabel('not a time')).toBe(null)
+})
+
+test('the 5H gauge shows when the 5-hour window resets', async ($, on) => {
+  mock.store(on)
+  mock.clock(on, { now: Date.parse('2098-12-31T22:00:00Z') })
+  on('session.start', ($, e) => ({ cwd: e.cwd }))
+  const resetsAt = new Date(2098, 11, 31, 13, 0).toISOString()
+  on('session.usage', () => ({ value: { ...USAGE, rateLimits: [{ kind: 'five_hour', percentUsed: 4, resetsAt }] } }))
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' })
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    for (const bodyColumns of [160, 40]) {
+      const band = await $.ui.mount({ plugin: 'ribbon-zones', surface, component: 'AbovePrompt', props: { ...PROPS, bodyColumns } })
+      const all = JSON.stringify(await band.find({ type: 'Box' }))
+      expect(all.includes('Reset 13:00')).toBe(true)
+      expect(all.indexOf('5H')).toBeLessThan(all.indexOf('Reset 13:00'))
+      await band.unmount()
+    }
+  }
 })
 
 test('a rate-limit measurement moves the 7D gauge, and none hides it', async ($, on) => {
